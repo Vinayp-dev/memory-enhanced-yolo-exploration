@@ -1,64 +1,83 @@
-# Memory-Augmented YOLO (M-YOLO)
+# M-YOLO: Memory-Augmented YOLO for Robust Object Detection
 
-A research project exploring lightweight temporal memory for more robust real-time object detection.
+A computer-vision project exploring the use of compact temporal feature memory alongside YOLO-based object detection.
 
 ## Overview
 
-Conventional YOLO detectors process each frame independently. This project investigates a memory-augmented approach that stores compact object-level feature representations from recent frames and retrieves relevant context during inference.
+Conventional object detectors make predictions from the current frame. M-YOLO explores whether information retained from recent observations can provide useful context in challenging conditions such as partial occlusion, motion blur, low frame rates, and temporary object disappearance.
 
-The goal is to improve robustness in challenging visual conditions such as partial occlusion, motion blur and temporary loss of visibility, while retaining a single-frame detection workflow.
+The project report, **“Seeing Beyond the Frame: Memory-Augmented YOLO for Robust Real-Time Object Detection,”** describes a memory-augmented detection approach that stores compact feature representations and retrieves relevant context without requiring object-ID assignment or trajectory modelling.
 
-## Core idea
+## Project workflow in the notebook
 
-1. Extract visual features from the current frame with a YOLO-based detector.
-2. Maintain a fixed-size memory bank of compact object-level feature embeddings from recent observations.
-3. Retrieve relevant historical context using an attention-based mechanism.
-4. Fuse the retrieved context with current-frame features to support detection.
+The current notebook contains the following stages:
 
-The proposed design is intended to use temporal context without introducing object identity assignment, trajectory modelling or full sequence-level inference.
+1. **Dataset preparation:** Downloads the VisDrone2019-DET training and validation datasets.
+2. **Annotation conversion:** Cleans annotations, filters valid samples, converts bounding boxes to YOLO format, and prepares a 2,000-image training subset.
+3. **Baseline training:** Trains a YOLOv8n detector using the prepared VisDrone subset.
+4. **Feature extraction:** Uses a hook to capture an intermediate neck feature map and projects it into a compact embedding.
+5. **Temporal memory prototype:** Maintains a bounded memory queue, retrieves the top-k most similar stored embeddings, and combines the retrieved representation with the current embedding.
+6. **Evaluation and visualization:** Evaluates the YOLO baseline and compares inference timing and visual predictions for the baseline and the M-YOLO prototype.
 
-## Research focus
+## Memory module
 
-- Memory-augmented object detection
-- Temporal context retrieval
-- Attention-based feature fusion
-- Occlusion-robust perception
-- Real-time computer vision for robotics and embedded systems
+The notebook defines the following components:
 
-## Project report
+- `TemporalMemory`: stores detached feature embeddings in a fixed-capacity queue.
+- `NeckHook`: captures an intermediate feature map from the YOLO model.
+- `FeatureProjector`: maps the captured feature map to a compact embedding using a 1×1 convolution and global average pooling.
+- `MemoryFusion`: concatenates the current embedding with the retrieved memory representation and projects the result.
 
-The accompanying academic report is titled **“Seeing Beyond the Frame: Memory-Augmented YOLO for Robust Real-Time Object Detection.”**
+## Important implementation note
 
-**Contributors**
+The current notebook is a **prototype**, not yet a fully integrated memory-augmented detector. The fused embedding is computed and the memory is updated, but the fused representation is not fed back into the YOLO detection head. The notebook's returned detections therefore remain the original YOLO predictions.
+
+For that reason, this repository does not claim that the current implementation improves detection accuracy or robustness over the baseline. The report's proposed architecture and any reported experimental findings should be treated separately from what the notebook currently demonstrates.
+
+## Technology
+
+- Python
+- PyTorch
+- Ultralytics YOLOv8
+- OpenCV / PIL-based image handling
+- NumPy
+
+## Running the notebook
+
+The notebook was prepared for a Google Colab-style environment and uses paths under `/content`.
+
+1. Open `Major/Major.ipynb` in Google Colab.
+2. Run the dataset download and preparation cells.
+3. Train the YOLOv8n baseline.
+4. Run the feature extraction, memory prototype, evaluation, and visualization cells in order.
+
+A CUDA-enabled runtime is expected by the training and inference configuration. Dataset downloads, training time, and results depend on the runtime and available GPU.
+
+## Repository contents
+
+```text
+.
+└── Major/
+    └── Major.ipynb
+```
+
+The notebook downloads the VisDrone data when run; the dataset itself is not included in this repository.
+
+## Contributors
+
 - Purilla Vinay
 - Gavara Sarath
 
 **Department:** Artificial Intelligence and Data Science  
-**Institution:** Velagapudi Ramakrishna Siddhartha Engineering College  
-**Guide:** Dr. Ch. Anuradha
+**Institution:** Velagapudi Ramakrishna Siddhartha Engineering College
 
-## Current status
+## Future work
 
-This repository is currently being prepared for the project implementation and supporting artifacts. The report describes the proposed architecture and evaluation; reproducible code, trained weights, dataset links and benchmark scripts should be added here as they are made available.
-
-## Suggested repository structure
-
-```text
-.
-├── configs/             # Experiment and model configurations
-├── data/                # Dataset instructions (not raw datasets)
-├── models/              # Detector and memory-module code
-├── scripts/             # Training and evaluation entry points
-├── tests/               # Unit and integration tests
-├── results/             # Reproducible metrics and plots
-├── requirements.txt
-└── README.md
-```
-
-## Reproducibility
-
-No installation or benchmark command is documented yet because the implementation files and environment configuration have not been added to this repository. Results should be reported with dataset versions, evaluation splits, hardware details and exact commands once the experiments are reproducible.
+- Connect the memory-fused representation to the detector's prediction pathway.
+- Evaluate the integrated model against the YOLO baseline using consistent validation settings.
+- Report reproducible accuracy, latency, and robustness measurements.
+- Document the runtime environment, dependencies, and trained weights.
 
 ## License
 
-A license has not yet been specified. Until one is added, reuse and redistribution are not granted by default.
+No license has been specified yet.
